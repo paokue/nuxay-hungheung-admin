@@ -48,6 +48,14 @@ const DEMO_USERS = [
     lastName: "Admin",
     roleId: "role-super-admin",
   },
+  {
+    id: "staff-003",
+    email: "finance@landsale.com",
+    password: "finance123",
+    firstName: "Khamla",
+    lastName: "Souphanthong",
+    roleId: "role-finance",
+  },
 ]
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

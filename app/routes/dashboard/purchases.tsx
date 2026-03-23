@@ -85,6 +85,7 @@ import {
 } from "~/lib/currency"
 import { toast } from "sonner"
 import { cn } from "~/lib/utils"
+import { useAuth } from "~/lib/auth-context"
 import type { Purchase, PurchaseStatus, ApprovalStatus } from "~/types"
 
 const statusConfig: Record<
@@ -124,8 +125,13 @@ const statusConfig: Record<
 }
 
 export default function PurchasesPage() {
-  const { customers, staff, projects, purchases, addPurchase, addPayment, updatePurchase, approvePurchase, rejectPurchase, getStaff } =
+  const { customers, staff, projects, purchases, addPurchase, addPayment, updatePurchase, approvePurchase, rejectPurchase, getStaff, hasPermission } =
     useData()
+  const { user } = useAuth()
+
+  const canCreate = user ? hasPermission(user.roleId, "purchases", "create") : false
+  const canEdit = user ? hasPermission(user.roleId, "purchases", "edit") : false
+  const canApprove = user ? hasPermission(user.roleId, "purchases", "approve") : false
 
   // UI State
   const [search, setSearch] = useState("")
@@ -322,10 +328,12 @@ export default function PurchasesPage() {
               Manage land purchases and payment tracking.
             </p>
           </div>
-          <Button onClick={handleAddPurchase}>
-            <Plus className="size-4" />
-            New Purchase
-          </Button>
+          {canCreate && (
+            <Button onClick={handleAddPurchase}>
+              <Plus className="size-4" />
+              New Purchase
+            </Button>
+          )}
         </div>
 
         {/* Stats Cards */}
@@ -467,7 +475,7 @@ export default function PurchasesPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            {isPending && (
+                            {canApprove && isPending && (
                               <>
                                 <Button
                                   size="icon"
@@ -498,7 +506,7 @@ export default function PurchasesPage() {
                                   <Eye className="size-4" />
                                   View Details
                                 </DropdownMenuItem>
-                                {purchase.status === "ongoing" && purchase.approvalStatus === "approved" && (
+                                {canEdit && purchase.status === "ongoing" && purchase.approvalStatus === "approved" && (
                                   <DropdownMenuItem
                                     onClick={() => handleRecordPayment(purchase)}
                                   >
@@ -551,7 +559,7 @@ export default function PurchasesPage() {
                                 <div className="space-y-3">
                                   <div className="flex items-center justify-between">
                                     <h4 className="text-sm font-medium">Payment History</h4>
-                                    {purchase.status === "ongoing" && (
+                                    {canEdit && purchase.status === "ongoing" && (
                                       <Button
                                         size="sm"
                                         variant="outline"
@@ -995,7 +1003,7 @@ export default function PurchasesPage() {
                       <h4 className="text-sm font-medium">
                         Payment History ({selectedPurchase.payments.length})
                       </h4>
-                      {selectedPurchase.status === "ongoing" && selectedPurchase.approvalStatus === "approved" && (
+                      {canEdit && selectedPurchase.status === "ongoing" && selectedPurchase.approvalStatus === "approved" && (
                         <Button
                           size="sm"
                           variant="outline"

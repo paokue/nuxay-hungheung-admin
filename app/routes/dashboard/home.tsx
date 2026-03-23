@@ -27,11 +27,17 @@ import {
 } from "~/components/ui/table"
 import { AppHeader } from "~/components/app-header"
 import { useData } from "~/lib/data-store"
+import { useAuth } from "~/lib/auth-context"
 import { formatCurrency, formatCompactNumber, formatDate, calculateTotalPaid, calculateRemainingBalance, calculateTransactionTotal } from "~/lib/currency"
 import { cn } from "~/lib/utils"
 
 export default function DashboardPage() {
-  const { customers, staff, projects, purchases, transactions, approvePurchase, rejectPurchase, approveProject, rejectProject, getStaff } = useData()
+  const { customers, staff, projects, purchases, transactions, approvePurchase, rejectPurchase, approveProject, rejectProject, getStaff, hasPermission } = useData()
+  const { user } = useAuth()
+
+  const canApprove = user
+    ? hasPermission(user.roleId, "projects", "approve") || hasPermission(user.roleId, "purchases", "approve")
+    : false
 
   // Calculate stats
   const stats = useMemo(() => {
@@ -157,36 +163,41 @@ export default function DashboardPage() {
       })
   }, [projects])
 
+  const canViewCustomers = user ? hasPermission(user.roleId, "customers", "view") : false
+  const canViewProjects = user ? hasPermission(user.roleId, "projects", "view") : false
+  const canViewPurchases = user ? hasPermission(user.roleId, "purchases", "view") : false
+  const canViewFinance = user ? hasPermission(user.roleId, "finance", "view") : false
+
   const statCards = [
-    {
+    ...(canViewCustomers ? [{
       title: "Total Customers",
       value: stats.totalCustomers,
       trend: stats.customersTrend,
       icon: Users,
       href: "/customers",
-    },
-    {
+    }] : []),
+    ...(canViewFinance ? [{
       title: "Total Revenue",
       value: formatCompactNumber(stats.totalRevenue),
       trend: stats.revenueTrend,
       icon: DollarSign,
       href: "/finance",
       suffix: " KIP",
-    },
-    {
+    }] : []),
+    ...(canViewProjects ? [{
       title: "Active Projects",
       value: stats.activeProjects,
       trend: stats.projectsTrend,
       icon: MapPin,
       href: "/projects",
-    },
-    {
+    }] : []),
+    ...(canApprove ? [{
       title: "Pending Approvals",
       value: stats.pendingApprovals,
       trend: stats.approvalsTrend,
       icon: Clock,
       isWarning: stats.pendingApprovals > 0,
-    },
+    }] : []),
   ]
 
   return (
@@ -237,7 +248,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Pending Approvals */}
-        {pendingApprovals.length > 0 && (
+        {canApprove && pendingApprovals.length > 0 && (
           <Card className="border-warning/50 bg-warning/5">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -319,7 +330,7 @@ export default function DashboardPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Recent Purchases */}
-          <Card>
+          {canViewPurchases && <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle>Recent Purchases</CardTitle>
@@ -385,10 +396,10 @@ export default function DashboardPage() {
                 </TableBody>
               </Table>
             </CardContent>
-          </Card>
+          </Card>}
 
           {/* Project Progress */}
-          <Card>
+          {canViewProjects && <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle>Project Progress</CardTitle>
@@ -427,11 +438,11 @@ export default function DashboardPage() {
                 </p>
               )}
             </CardContent>
-          </Card>
+          </Card>}
         </div>
 
         {/* Late Payments Alert */}
-        {latePayments.length > 0 && (
+        {canViewPurchases && latePayments.length > 0 && (
           <Card className="border-destructive/50 bg-destructive/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-destructive">

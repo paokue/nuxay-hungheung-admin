@@ -67,6 +67,7 @@ import { useData } from "~/lib/data-store"
 import { formatCurrency, formatNumber, formatDate } from "~/lib/currency"
 import { toast } from "sonner"
 import { cn } from "~/lib/utils"
+import { useAuth } from "~/lib/auth-context"
 import type { Project, Zone, ProjectStatus, ApprovalStatus } from "~/types"
 
 const projectStatusConfig: Record<ProjectStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
@@ -89,8 +90,14 @@ const zoneStatusConfig: Record<string, { label: string; color: string }> = {
 }
 
 export default function ProjectsPage() {
-  const { projects, staff, addProject, updateProject, deleteProject, addZone, updateZone, deleteZone, approveProject, rejectProject, getStaff } =
+  const { projects, staff, addProject, updateProject, deleteProject, addZone, updateZone, deleteZone, approveProject, rejectProject, getStaff, hasPermission } =
     useData()
+  const { user } = useAuth()
+
+  const canCreate = user ? hasPermission(user.roleId, "projects", "create") : false
+  const canEdit = user ? hasPermission(user.roleId, "projects", "edit") : false
+  const canDelete = user ? hasPermission(user.roleId, "projects", "delete") : false
+  const canApprove = user ? hasPermission(user.roleId, "projects", "approve") : false
 
   // UI State
   const [search, setSearch] = useState("")
@@ -268,10 +275,12 @@ export default function ProjectsPage() {
               Manage land projects and zones for sale.
             </p>
           </div>
-          <Button onClick={handleAddProject}>
-            <Plus className="size-4" />
-            Add Project
-          </Button>
+          {canCreate && (
+            <Button onClick={handleAddProject}>
+              <Plus className="size-4" />
+              Add Project
+            </Button>
+          )}
         </div>
 
         {/* Stats Cards */}
@@ -414,7 +423,7 @@ export default function ProjectsPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         {/* Approval Actions */}
-                        {project.approvalStatus === "pending" && (
+                        {canApprove && project.approvalStatus === "pending" && (
                           <div className="flex items-center gap-1">
                             <Button
                               size="sm"
@@ -443,47 +452,53 @@ export default function ProjectsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            {project.approvalStatus === "approved" && (
+                            {canCreate && project.approvalStatus === "approved" && (
                               <DropdownMenuItem onClick={() => handleAddZone(project)}>
                                 <Plus className="size-4" />
                                 Add Zone
                               </DropdownMenuItem>
                             )}
-                            <DropdownMenuItem onClick={() => handleEditProject(project)}>
-                              <Edit className="size-4" />
-                              Edit Project
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onSelect={(e) => e.preventDefault()}
-                                >
-                                  <Trash2 className="size-4" />
-                                  Delete Project
-                                </DropdownMenuItem>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Project</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Are you sure you want to delete {project.name}? This will also
-                                    delete all zones within this project. This action cannot be
-                                    undone.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => handleDeleteProject(project)}
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  >
-                                    Delete
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                            {canEdit && (
+                              <DropdownMenuItem onClick={() => handleEditProject(project)}>
+                                <Edit className="size-4" />
+                                Edit Project
+                              </DropdownMenuItem>
+                            )}
+                            {canDelete && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem
+                                      className="text-destructive"
+                                      onSelect={(e) => e.preventDefault()}
+                                    >
+                                      <Trash2 className="size-4" />
+                                      Delete Project
+                                    </DropdownMenuItem>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Delete Project</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        Are you sure you want to delete {project.name}? This will also
+                                        delete all zones within this project. This action cannot be
+                                        undone.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={() => handleDeleteProject(project)}
+                                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      >
+                                        Delete
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -520,7 +535,7 @@ export default function ProjectsPage() {
                       <div className="mt-4 space-y-3 border-t pt-4">
                         <div className="flex items-center justify-between">
                           <h4 className="text-sm font-medium">Zones</h4>
-                          {project.approvalStatus === "approved" && (
+                          {canCreate && project.approvalStatus === "approved" && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -562,42 +577,48 @@ export default function ProjectsPage() {
                                           </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                          <DropdownMenuItem
-                                            onClick={() => handleEditZone(project, zone)}
-                                          >
-                                            <Edit className="size-4" />
-                                            Edit
-                                          </DropdownMenuItem>
-                                          <DropdownMenuSeparator />
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <DropdownMenuItem
-                                                className="text-destructive"
-                                                onSelect={(e) => e.preventDefault()}
-                                              >
-                                                <Trash2 className="size-4" />
-                                                Delete
-                                              </DropdownMenuItem>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Delete Zone</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Are you sure you want to delete {zone.name}?
-                                                  This action cannot be undone.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={() => handleDeleteZone(project, zone)}
-                                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                                >
-                                                  Delete
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
+                                          {canEdit && (
+                                            <DropdownMenuItem
+                                              onClick={() => handleEditZone(project, zone)}
+                                            >
+                                              <Edit className="size-4" />
+                                              Edit
+                                            </DropdownMenuItem>
+                                          )}
+                                          {canDelete && (
+                                            <>
+                                              <DropdownMenuSeparator />
+                                              <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                  <DropdownMenuItem
+                                                    className="text-destructive"
+                                                    onSelect={(e) => e.preventDefault()}
+                                                  >
+                                                    <Trash2 className="size-4" />
+                                                    Delete
+                                                  </DropdownMenuItem>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                  <AlertDialogHeader>
+                                                    <AlertDialogTitle>Delete Zone</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                      Are you sure you want to delete {zone.name}?
+                                                      This action cannot be undone.
+                                                    </AlertDialogDescription>
+                                                  </AlertDialogHeader>
+                                                  <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction
+                                                      onClick={() => handleDeleteZone(project, zone)}
+                                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                                    >
+                                                      Delete
+                                                    </AlertDialogAction>
+                                                  </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                              </AlertDialog>
+                                            </>
+                                          )}
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                     </div>
@@ -634,7 +655,7 @@ export default function ProjectsPage() {
                     ? "Try adjusting your search or filter criteria."
                     : "Get started by creating your first project."}
                 </p>
-                {!search && statusFilter === "all" && approvalFilter === "all" && (
+                {canCreate && !search && statusFilter === "all" && approvalFilter === "all" && (
                   <Button onClick={handleAddProject}>
                     <Plus className="size-4" />
                     Add Project

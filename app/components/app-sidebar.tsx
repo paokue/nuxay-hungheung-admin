@@ -36,6 +36,7 @@ import {
 import { cn } from "~/lib/utils"
 import { useData } from "~/lib/data-store"
 import { useAuth } from "~/lib/auth-context"
+import type { PermissionModule } from "~/types"
 import { Avatar, AvatarFallback } from "~/components/ui/avatar"
 import {
   DropdownMenu,
@@ -51,38 +52,40 @@ const navigation = {
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
   ],
   management: [
-    { name: "Customers", href: "/customers", icon: Users },
+    { name: "Customers", href: "/customers", icon: Users, permissionModule: "customers" as PermissionModule },
     {
       name: "Staff",
       icon: UserCog,
+      permissionModule: "staff" as PermissionModule,
       items: [
         { name: "All Staff", href: "/staff" },
         { name: "Roles & Permissions", href: "/staff/roles" },
       ]
     },
-    { name: "Projects", href: "/projects", icon: MapPin, badgeKey: "projects" as const },
+    { name: "Projects", href: "/projects", icon: MapPin, badgeKey: "projects" as const, permissionModule: "projects" as PermissionModule },
   ],
   sales: [
-    { name: "Purchases", href: "/purchases", icon: ShoppingCart, badgeKey: "purchases" as const },
+    { name: "Purchases", href: "/purchases", icon: ShoppingCart, badgeKey: "purchases" as const, permissionModule: "purchases" as PermissionModule },
   ],
   finance: [
     {
       name: "Finance",
       icon: Wallet,
+      permissionModule: "finance" as PermissionModule,
       items: [
         { name: "Transactions", href: "/finance" },
-        { name: "Reports", href: "/finance/reports" },
+        { name: "Reports", href: "/finance/reports", permissionAction: "edit" as const },
       ]
     },
   ],
   system: [
-    { name: "Audit Log", href: "/audit", icon: History },
+    { name: "Audit Log", href: "/audit", icon: History, permissionModule: "audit" as PermissionModule },
   ],
 }
 
 export function AppSidebar() {
   const pathname = useLocation().pathname
-  const { getPendingProjectsCount, getPendingPurchasesCount, roles } = useData()
+  const { getPendingProjectsCount, getPendingPurchasesCount, roles, hasPermission } = useData()
   const { user, logout } = useAuth()
 
   const pendingCounts = {
@@ -91,6 +94,11 @@ export function AppSidebar() {
   }
 
   const userRole = user ? roles.find(r => r.id === user.roleId) : null
+
+  const canView = (module?: PermissionModule) => {
+    if (!module || !user) return true
+    return hasPermission(user.roleId, module, "view")
+  }
   const userInitials = user ? `${user.firstName[0]}${user.lastName[0]}` : "??"
 
   const isActive = (href: string) => {
@@ -144,11 +152,12 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
+        {navigation.management.some(item => canView(item.permissionModule)) && (
         <SidebarGroup>
           <SidebarGroupLabel>Management</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigation.management.map((item) => {
+              {navigation.management.filter(item => canView(item.permissionModule)).map((item) => {
                 const badgeCount = 'badgeKey' in item && item.badgeKey ? pendingCounts[item.badgeKey] : 0
 
                 // Item with sub-items (Staff)
@@ -211,12 +220,14 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        )}
 
+        {navigation.sales.some(item => canView(item.permissionModule)) && (
         <SidebarGroup>
           <SidebarGroupLabel>Sales</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigation.sales.map((item) => {
+              {navigation.sales.filter(item => canView(item.permissionModule)).map((item) => {
                 const badgeCount = item.badgeKey ? pendingCounts[item.badgeKey] : 0
                 return (
                   <SidebarMenuItem key={item.name}>
@@ -237,12 +248,14 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        )}
 
+        {navigation.finance.some(item => canView(item.permissionModule)) && (
         <SidebarGroup>
           <SidebarGroupLabel>Finance</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigation.finance.map((item) => (
+              {navigation.finance.filter(item => canView(item.permissionModule)).map((item) => (
                 <Collapsible
                   key={item.name}
                   asChild
@@ -264,7 +277,10 @@ export function AppSidebar() {
                     </CollapsibleTrigger>
                     <CollapsibleContent>
                       <SidebarMenuSub>
-                        {item.items?.map((subItem) => (
+                        {item.items?.filter((subItem) => {
+                          if (!('permissionAction' in subItem) || !subItem.permissionAction || !user || !item.permissionModule) return true
+                          return hasPermission(user.roleId, item.permissionModule, subItem.permissionAction)
+                        }).map((subItem) => (
                           <SidebarMenuSubItem key={subItem.name}>
                             <SidebarMenuSubButton asChild isActive={isActive(subItem.href)}>
                               <Link to={subItem.href}>
@@ -281,12 +297,14 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        )}
 
+        {navigation.system.some(item => canView(item.permissionModule)) && (
         <SidebarGroup>
           <SidebarGroupLabel>System</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigation.system.map((item) => (
+              {navigation.system.filter(item => canView(item.permissionModule)).map((item) => (
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton asChild isActive={isActive(item.href)}>
                     <Link to={item.href}>
@@ -299,6 +317,7 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">

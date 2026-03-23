@@ -206,6 +206,24 @@ export default function LoginPage() {
                     Use
                   </Button>
                 </div>
+                <div className="flex items-center justify-between p-2 rounded-md bg-muted/50">
+                  <div>
+                    <span className="font-medium">Finance:</span>{" "}
+                    <span className="text-muted-foreground">finance@landsale.com / finance123</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-xs"
+                    onClick={() => {
+                      setEmail("finance@landsale.com")
+                      setPassword("finance123")
+                    }}
+                  >
+                    Use
+                  </Button>
+                </div>
               </div>
             </div>
           </CardContent>

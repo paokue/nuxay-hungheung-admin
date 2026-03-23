@@ -31,8 +31,8 @@ interface CustomerDetailProps {
   onOpenChange: (open: boolean) => void
   customer: Customer | null
   purchases?: Purchase[]
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }
 
 export function CustomerDetail({
@@ -73,35 +73,41 @@ export function CustomerDetail({
         </SheetHeader>
 
         <div className="space-y-2">
-          <div className="w-full flex gap-2 items-end justify-end">
-            <Button variant="outline" className="w-auto flex-1" onClick={onEdit}>
-              <Edit className="size-4" />
-              Edit
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" className="flex-1">
-                  <Trash2 className="size-4" />
-                  Delete
+          {(onEdit || onDelete) && (
+            <div className="w-full flex gap-2 items-end justify-end">
+              {onEdit && (
+                <Button variant="outline" className="w-auto flex-1" onClick={onEdit}>
+                  <Edit className="size-4" />
+                  Edit
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Customer</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to delete {customer.firstName} {customer.lastName}?
-                    This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={onDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+              )}
+              {onDelete && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" className="flex-1">
+                      <Trash2 className="size-4" />
+                      Delete
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to delete {customer.firstName} {customer.lastName}?
+                        This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={onDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          )}
 
           <Separator />
 

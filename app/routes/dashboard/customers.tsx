@@ -33,12 +33,18 @@ import { CustomerDetail } from "~/components/customers/customer-detail"
 import { useData } from "~/lib/data-store"
 import { formatDate } from "~/lib/currency"
 import { toast } from "sonner"
+import { useAuth } from "~/lib/auth-context"
 import type { Customer } from "~/types"
 
 const PAGE_SIZES = [10, 25, 50]
 
 export default function CustomersPage() {
-  const { customers, purchases, addCustomer, updateCustomer, deleteCustomer } = useData()
+  const { customers, purchases, addCustomer, updateCustomer, deleteCustomer, hasPermission } = useData()
+  const { user } = useAuth()
+
+  const canCreate = user ? hasPermission(user.roleId, "customers", "create") : false
+  const canEdit = user ? hasPermission(user.roleId, "customers", "edit") : false
+  const canDelete = user ? hasPermission(user.roleId, "customers", "delete") : false
 
   // UI State
   const [search, setSearch] = useState("")
@@ -141,10 +147,12 @@ export default function CustomersPage() {
               Manage customer information and view their purchase history.
             </p>
           </div>
-          <Button onClick={handleAddCustomer}>
-            <Plus className="size-4" />
-            Add Customer
-          </Button>
+          {canCreate && (
+            <Button onClick={handleAddCustomer}>
+              <Plus className="size-4" />
+              Add Customer
+            </Button>
+          )}
         </div>
 
         {/* Filters */}
@@ -283,24 +291,30 @@ export default function CustomersPage() {
                               <Eye className="size-4" />
                               View Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={(e) => {
-                              e.stopPropagation()
-                              handleEditCustomer(customer)
-                            }}>
-                              <Edit className="size-4" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-destructive"
-                              onClick={(e) => {
+                            {canEdit && (
+                              <DropdownMenuItem onClick={(e) => {
                                 e.stopPropagation()
-                                handleDeleteCustomer(customer)
-                              }}
-                            >
-                              <Trash2 className="size-4" />
-                              Delete
-                            </DropdownMenuItem>
+                                handleEditCustomer(customer)
+                              }}>
+                                <Edit className="size-4" />
+                                Edit
+                              </DropdownMenuItem>
+                            )}
+                            {canDelete && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  className="text-destructive"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    handleDeleteCustomer(customer)
+                                  }}
+                                >
+                                  <Trash2 className="size-4" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -361,8 +375,8 @@ export default function CustomersPage() {
         onOpenChange={setDetailOpen}
         customer={selectedCustomer}
         purchases={purchases}
-        onEdit={() => selectedCustomer && handleEditCustomer(selectedCustomer)}
-        onDelete={() => selectedCustomer && handleDeleteCustomer(selectedCustomer)}
+        onEdit={canEdit ? () => selectedCustomer && handleEditCustomer(selectedCustomer) : undefined}
+        onDelete={canDelete ? () => selectedCustomer && handleDeleteCustomer(selectedCustomer) : undefined}
       />
     </>
   )
